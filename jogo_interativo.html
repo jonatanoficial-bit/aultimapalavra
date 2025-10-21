@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<!--
+  Jogo interativo baseado no livro "A Última Palavra" de Jonatan Vale.
+
+  Este arquivo HTML implementa uma narrativa ramificada usando
+  JavaScript puro. Ele não depende de qualquer biblioteca externa
+  e pode ser hospedado em qualquer servidor estático (por exemplo,
+  GitHub Pages) ou aberto diretamente em um navegador de internet.
+
+  Para utilizar com imagens geradas por IA, coloque todos os
+  arquivos de imagem em uma subpasta chamada "img" ao lado deste
+  documento e atribua os nomes descritos no objeto `scenes` abaixo.
+
+  Cada cena contém:
+    - `title`: título da passagem
+    - `text`: descrição da cena
+    - `image`: nome do arquivo de imagem (sem o prefixo `img/`)
+    - `choices`: array de objetos com `text` (o texto do botão) e `next` (id da próxima cena)
+
+  As funções JS cuidam de atualizar a interface quando o jogador
+  escolhe uma opção.  Os finais não possuem escolhas; em vez disso,
+  exibem um botão para reiniciar o jogo.
+-->
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>A Última Palavra – Jogo Interativo</title>
+  <style>
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background: #222;
+      color: #f5f5f5;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+    }
+    #game {
+      max-width: 800px;
+      width: 100%;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+    h1 {
+      margin-top: 0;
+      font-size: 2em;
+      color: #e0e0e0;
+    }
+    #scene-image {
+      width: 100%;
+      max-height: 400px;
+      object-fit: cover;
+      border-radius: 8px;
+      margin-bottom: 15px;
+    }
+    p {
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+    .choices {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .choice-btn {
+      padding: 10px 15px;
+      font-size: 1em;
+      background: #3f51b5;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.2s ease;
+    }
+    .choice-btn:hover {
+      background: #5c6bc0;
+    }
+  </style>
+</head>
+<body>
+  <div id="game">
+    <h1 id="scene-title"></h1>
+    <img id="scene-image" src="" alt="Imagem da cena">
+    <p id="scene-text"></p>
+    <div id="scene-choices" class="choices"></div>
+  </div>
+
+  <script>
+    // Definição das cenas com textos resumidos e caminhos ramificados.
+    const scenes = {
+      start: {
+        title: "O Começo do Fim",
+        text: "2 de maio de 2030. Uma névoa densa cobre São Paulo. Você, Elias, dirige sua viatura com o parceiro Carlos quando recebe chamados de acidentes inexplicáveis. Ao chegar ao Viaduto Guadalajara, encontra veículos colididos com as portas abertas e roupas espalhadas — pessoas sumiram sem explicação. O mundo nunca mais será o mesmo.",
+        image: "scene01_fog_morning.jpg",
+        choices: [
+          { text: "Correr para casa e procurar sua família", next: "go_home" },
+          { text: "Seguir para o quartel da PM e coordenar respostas", next: "go_station" }
+        ]
+      },
+      go_home: {
+        title: "Casa Vazia",
+        text: "Você chega ao seu apartamento no Tatuapé. As roupas de Juliana e os brinquedos de Lívia estão espalhados, mas elas desapareceram. Uma sensação de vazio e desespero invade seu peito. Ninguém atende ao telefone, e a vizinhança está em choque.",
+        image: "scene02_empty_home.jpg",
+        choices: [
+          { text: "Ir à igreja em busca de respostas", next: "home_church" },
+          { text: "Voltar ao quartel da PM para buscar orientações", next: "go_station" }
+        ]
+      },
+      go_station: {
+        title: "Quartel da PM",
+        text: "O 21º BPM/M foi transformado em fortaleza. Oficiais discutem teorias — gases russos, alienígenas, colapso dimensional. Cientistas e políticos passam nas TVs propondo explicações. Seu capitão ordena que todos mantenham a ordem, mas você percebe que algo muito maior está acontecendo.",
+        image: "scene03_police_station.jpg",
+        choices: [
+          { text: "Aceitar a explicação oficial e cumprir ordens", next: "station_decision" },
+          { text: "Seguir sua intuição e procurar respostas espirituais", next: "resist" }
+        ]
+      },
+      home_church: {
+        title: "O Silêncio dos Altares",
+        text: "Na igreja local, você encontra bancos vazios e roupas deixadas para trás. Alguns fiéis choram; o pastor também desapareceu. Os poucos que restaram acreditam que o arrebatamento bíblico ocorreu. Falam sobre a vinda de uma Nova Ordem e da marca da besta. Você deve decidir em quem confiar.",
+        image: "scene04_empty_church.jpg",
+        choices: [
+          { text: "Unir-se aos resistentes e se preparar para a perseguição", next: "resist" },
+          { text: "Ignorar o apelo religioso e confiar nas autoridades", next: "join_new_order" }
+        ]
+      },
+      station_decision: {
+        title: "Aliança Sombria",
+        text: "Dias se passam. Um líder carismático surge na ONU prometendo paz. Uma coalizão global institui um chip biométrico obrigatório para comprar, vender e circular. Seu parceiro Carlos já implantou o dispositivo e diz que é seguro. Você sente um peso espiritual nessa decisão.",
+        image: "scene05_global_announcement.jpg",
+        choices: [
+          { text: "Aceitar o chip e integrar-se à Nova Ordem", next: "join_new_order" },
+          { text: "Recusar o chip e se juntar à resistência secreta", next: "resist" }
+        ]
+      },
+      join_new_order: {
+        title: "Nova Ordem",
+        text: "Você aceita a marca e agora tem acesso aos benefícios da Nova Ordem Mundial: alimentos, segurança e estabilidade. No entanto, notícias de perseguição aos resistentes chegam até você. Sua consciência o perturba: será que tomou a decisão certa?",
+        image: "scene06_new_order.jpg",
+        choices: [
+          { text: "Convencer-se de que fez o certo e viver em conforto", next: "assimilation" },
+          { text: "Usar sua posição para ajudar secretamente a resistência", next: "infiltration" }
+        ]
+      },
+      resist: {
+        title: "Resistência",
+        text: "Você recusa a marca e se une a um grupo clandestino de crentes que se escondem em porões e sítios afastados. Eles estudam as profecias e partilham escassos alimentos. Drones da Nova Ordem patrulham as ruas, e as pessoas sem chip são caçadas.",
+        image: "scene07_resistance_hideout.jpg",
+        choices: [
+          { text: "Permanecer escondido e fortalecer sua fé", next: "hideout" },
+          { text: "Tentar resgatar entes queridos infiltrando-se na Nova Ordem", next: "infiltration" },
+          { text: "Desistir e aceitar a marca para poupar sua família", next: "assimilation" }
+        ]
+      },
+      infiltration: {
+        title: "Infiltrado",
+        text: "Para proteger sua família e ajudar outros resistentes, você decide aceitar o chip apenas para infiltrar-se na estrutura da Nova Ordem. Vive uma vida dupla: em público apoia o regime; em segredo repassa informações à resistência. O risco de ser descoberto é enorme.",
+        image: "scene08_infiltration.jpg",
+        choices: [
+          { text: "Ser cauteloso, mas eventualmente é traído e capturado", next: "captured" },
+          { text: "Cansar-se da vida dupla e render-se totalmente ao regime", next: "assimilation" }
+        ]
+      },
+      hideout: {
+        title: "Esconderijo Secreto",
+        text: "Você decide permanecer no esconderijo, enfrentando fome e medo. A comunidade clandestina se fortalece espiritualmente. Vocês ouvem sobre pragas, catástrofes e guerras que assolam o mundo. A cada trombeta do Apocalipse, reforçam a esperança na volta de Cristo.",
+        image: "scene09_hideout.jpg",
+        choices: [
+          { text: "Manter-se firme até o fim, esperando o retorno de Cristo", next: "finale_good" },
+          { text: "Arriscar sair à noite em busca de mantimentos e ser descoberto", next: "captured" },
+          { text: "Perder a fé e buscar conforto imediato na Nova Ordem", next: "assimilation" }
+        ]
+      },
+      captured: {
+        title: "Capturado",
+        text: "Sua missão falha ou o esconderijo é descoberto. Soldados da Nova Ordem levam você para um campo de reeducação. Sob torturas físicas e psicológicas, tentam forçá-lo a renunciar à fé. Esse é o momento decisivo: sua alma está em jogo.",
+        image: "scene10_captured.jpg",
+        choices: [
+          { text: "Renunciar à fé e aceitar o chip para viver", next: "assimilation" },
+          { text: "Recusar-se a negar sua crença, tornando-se mártir", next: "martyr" }
+        ]
+      },
+      martyr: {
+        title: "Mártir",
+        text: "Você permanece fiel até o fim e é executado publicamente. Sua morte inspira outros resistentes e você encontra paz no outro lado. Você não verá o desfecho da história na Terra, mas sua alma é selada entre os que serão salvos.",
+        image: "scene11_martyr.jpg",
+        choices: [
+          { text: "Continuar e ver o destino da humanidade", next: "finale_good" }
+        ]
+      },
+      assimilation: {
+        title: "Assimilado",
+        text: "Você finalmente cede às pressões e abraça totalmente a Nova Ordem. Sua vida se torna confortável e segura, mas espiritualmente vazia. Quando os eventos finais ocorrem, você percebe tardiamente que trocou a eternidade por conveniência momentânea.",
+        image: "scene12_assimilation.jpg",
+        choices: [
+          { text: "Aceitar seu destino", next: "finale_bad1" }
+        ]
+      },
+      finale_good: {
+        title: "A Última Palavra",
+        text: "Você perseverou sem aceitar a marca. Pragas devastam a Terra, mas sua fé o sustenta. Finalmente, um clarão rompe o céu: Cristo retorna com seus exércitos. Os mortos em Cristo ressuscitam, e você é reunido com sua família. A justiça divina estabelece um reino eterno de paz.",
+        image: "scene13_new_heaven.jpg",
+        choices: [
+          { text: "Jogar novamente", next: "start" }
+        ]
+      },
+      finale_bad1: {
+        title: "Cegueira",
+        text: "Ao se entregar totalmente à Nova Ordem, você desfrutou de riquezas e privilégios. Porém, quando os céus se abriram e a verdade foi revelada, seu coração se encheu de terror. Você percebeu que havia rejeitado a verdade e agora enfrenta a condenação eterna.",
+        image: "scene14_condemnation.jpg",
+        choices: [
+          { text: "Tentar de novo", next: "start" }
+        ]
+      }
+    };
+
+    // Função para exibir uma cena baseada no ID.
+    function showScene(id) {
+      const scene = scenes[id];
+      const titleEl = document.getElementById('scene-title');
+      const imgEl = document.getElementById('scene-image');
+      const textEl = document.getElementById('scene-text');
+      const choicesEl = document.getElementById('scene-choices');
+      
+      titleEl.textContent = scene.title;
+imgEl.src = './img/' + scene.image;
+      imgEl.alt = scene.title;
+      textEl.textContent = scene.text;
+      
+      // Limpar escolhas anteriores
+      choicesEl.innerHTML = '';
+      
+      // Criar botões para cada escolha
+      scene.choices.forEach(choice => {
+        const btn = document.createElement('button');
+        btn.className = 'choice-btn';
+        btn.textContent = choice.text;
+        btn.addEventListener('click', () => showScene(choice.next));
+        choicesEl.appendChild(btn);
+      });
+    }
+
+    // Iniciar a história na primeira cena
+    document.addEventListener('DOMContentLoaded', () => {
+      showScene('start');
+    });
+  </script>
+</body>
+</html>
